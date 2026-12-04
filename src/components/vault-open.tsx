@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   BIOMETRIC_CONFIRM_SAVE_LABEL,
@@ -40,6 +40,7 @@ import {
   isDeviceUnlockDismissed,
 } from "@/lib/biometric/device-unlock-store";
 import { confirmWithoutLock } from "@/lib/hidden-lock";
+import type { ListFilter, LockReason } from "@/lib/list-filter";
 import { formatLockCountdown } from "@/lib/lock-countdown";
 import { normalizeTotpCode } from "@/lib/totp";
 import type { VaultClient } from "@/lib/vault-client";
@@ -137,6 +138,8 @@ export function VaultOpen({
   biometricSaveConfirm,
   autoLockSeconds,
   hiddenLockSeconds,
+  initialFilter,
+  onFilterChange,
   onRemoveKeyfile,
   onLock,
 }: {
@@ -160,9 +163,13 @@ export function VaultOpen({
   // PORTUNUS_HIDDEN_LOCK_SECONDS: how long the page may stay hidden
   // (blurred) before the vault locks.
   hiddenLockSeconds: number;
+  // The list filter from before a timer lock, and where filter changes go.
+  initialFilter: ListFilter | null;
+  onFilterChange: (filter: ListFilter) => void;
   onRemoveKeyfile: () => void;
-  onLock: () => void;
+  onLock: (reason: LockReason) => void;
 }) {
+  const onTimerLock = useCallback(() => onLock("timer"), [onLock]);
   const biometricSupport = useBiometricSupport(biometric);
   const biometricKid = keyfileInstalled ? keyfileKid : null;
   const [deviceRecord, refreshDeviceRecord] = useDeviceRecord(biometricKid);
@@ -281,7 +288,7 @@ export function VaultOpen({
   const hiddenCovered = useHiddenLock(
     hiddenLockSeconds,
     session.dirty,
-    onLock,
+    onTimerLock,
     draft.settings.blurOnFocusLoss,
   );
 
@@ -292,7 +299,7 @@ export function VaultOpen({
     ) {
       return;
     }
-    onLock();
+    onLock("manual");
   }
 
   function commitDraft(next: PublicVaultData) {
@@ -531,7 +538,7 @@ export function VaultOpen({
           <AutoLockPill
             idleSeconds={autoLockSeconds}
             dirty={session.dirty}
-            onLock={onLock}
+            onLock={onTimerLock}
           />
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -724,6 +731,8 @@ export function VaultOpen({
         allowPasswordFillSave={draft.settings.allowPasswordFillSave}
         focusEdit={draft.settings.focusEdit}
         searchTitleNotesOnly={draft.settings.searchTitleNotesOnly}
+        initialFilter={initialFilter}
+        onFilterChange={onFilterChange}
         onChange={commitDraft}
       />
       <span className="hidden">{version}</span>

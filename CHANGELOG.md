@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Filter kept across a timer lock** — when auto-lock or the hidden-page
+  lock locks the vault while a search or label filter is in use, the next
+  unlock in the same tab restores it and applies it at once. The Lock button,
+  a reload or a new browser session starts clean; the filter is held in
+  memory only, never in localStorage or sessionStorage.
+
 - **"Search matches title and notes only" setting** — a synced setting, off
   by default. When on, the entry search looks only at titles and notes; when
   off it keeps matching title, username, email, URL, notes, SSO provider and
