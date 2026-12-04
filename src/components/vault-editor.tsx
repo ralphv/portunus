@@ -66,6 +66,7 @@ import { labelColorClass } from "@/lib/accent-color";
 import { EntryIcon, EntryIconPicker } from "@/components/entry-icon";
 import { PropertyValueInput, SecretField } from "@/components/secret-input";
 import { confirmWithoutLock, noteFilePickerOpen } from "@/lib/hidden-lock";
+import type { ListFilter } from "@/lib/list-filter";
 
 const PWNED_CHECK_DEBOUNCE_MS = 800;
 const STRENGTH_DEBOUNCE_MS = 250;
@@ -1148,6 +1149,8 @@ export function VaultEditor({
   allowPasswordFillSave = false,
   focusEdit = false,
   searchTitleNotesOnly = false,
+  initialFilter = null,
+  onFilterChange,
   onChange,
 }: {
   // The unlocked vault's Worker: secrets are read/written only through it.
@@ -1166,10 +1169,19 @@ export function VaultEditor({
   focusEdit?: boolean;
   // settings.searchTitleNotesOnly: search matches title and notes only.
   searchTitleNotesOnly?: boolean;
+  // The filter to start with: the one in use when a timer locked the vault.
+  initialFilter?: ListFilter | null;
+  // Reports every filter change, so a timer lock can keep the filter.
+  onFilterChange?: (filter: ListFilter) => void;
   onChange: (next: PublicVaultData) => void;
 }) {
-  const [search, setSearch] = useState("");
-  const [labelFilter, setLabelFilter] = useState<string[]>([]);
+  const [search, setSearch] = useState(initialFilter?.search ?? "");
+  const [labelFilter, setLabelFilter] = useState<string[]>(
+    () => initialFilter?.labels ?? [],
+  );
+  useEffect(() => {
+    onFilterChange?.({ search, labels: labelFilter });
+  }, [search, labelFilter, onFilterChange]);
   const [sortOrder, setSortOrder] = useSortOrder();
   const [openId, setOpenId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);

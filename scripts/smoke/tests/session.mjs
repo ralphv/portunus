@@ -11,6 +11,7 @@ import {
   assert,
   closeEntry,
   fillUnlock,
+  lock,
   searchBox,
   setSetting,
   settingChecked,
@@ -50,6 +51,19 @@ const toHex = (rgb) =>
 const THEME_COLOR = {};
 const themeButton = (page, label) =>
   page.getByRole("group", { name: "Theme" }).getByRole("button", { name: label, exact: true });
+// The search kept across a timer lock: it matches no entry, so the list
+// shows the no-match note once it is applied.
+const FILTER_SEARCH = "zz-timer-lock-filter";
+const NO_MATCH = "No entries match your search.";
+// Whether any localStorage or sessionStorage value holds `text`.
+const storageHas = (page, text) =>
+  page.evaluate(
+    (t) =>
+      [localStorage, sessionStorage].some((s) =>
+        Object.keys(s).some((k) => (s.getItem(k) ?? "").includes(t)),
+      ),
+    text,
+  );
 const pill = (page) => page.getByText(/^(locks in (\d+:)?\d+:\d\d|auto-lock paused)$/);
 // Seconds left on the "locks in m:ss" pill.
 async function pillSeconds(page) {
@@ -278,9 +292,36 @@ export const sessionTests = [
     name: "auto-lock locks when idle",
     async run({ page, autoLockSeconds: idle }) {
       await save(page);
+      // A filter is in use when the timer runs out (the next step checks
+      // that unlocking brings it back).
+      await searchBox(page).fill(FILTER_SEARCH);
+      await page.getByText(NO_MATCH).waitFor();
       await page.getByText(/^locks in (\d+:)?\d+:\d\d$/).waitFor();
       await page.clock.fastForward((idle + 1) * 1000);
       await unlockHeading(page).waitFor({ timeout: 10_000 });
+    },
+  },
+  {
+    name: "timer lock keeps the search filter; Lock and a reload drop it",
+    async run({ page, state, autoLockSeconds: idle }) {
+      // Unlocking after the timer lock: the search is back and applied.
+      await unlock(page, state, { pickFile: false });
+      assert((await searchBox(page).inputValue()) === FILTER_SEARCH, "search not restored after a timer lock");
+      await page.getByText(NO_MATCH).waitFor();
+      assert((await storageHas(page, FILTER_SEARCH)) === false, "the filter was written to browser storage");
+      // The Lock button is the user's choice: the next unlock starts clean.
+      await lock(page);
+      await unlock(page, state, { pickFile: false });
+      assert((await searchBox(page).inputValue()) === "", "search restored after the Lock button");
+      // Timer lock, then a reload (as a new browser session): starts clean.
+      await searchBox(page).fill(FILTER_SEARCH);
+      await page.clock.fastForward((idle + 1) * 1000);
+      await unlockHeading(page).waitFor({ timeout: 10_000 });
+      await page.reload();
+      await unlockHeading(page).waitFor({ timeout: 30_000 });
+      await unlock(page, state, { pickFile: false });
+      assert((await searchBox(page).inputValue()) === "", "search restored after a reload");
+      await lock(page);
     },
   },
   {

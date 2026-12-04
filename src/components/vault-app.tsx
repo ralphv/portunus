@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { KdfTarget } from "@/crypto/kdf-upgrade";
 import type { Keyfile } from "@/crypto/keyfile";
@@ -11,6 +11,11 @@ import { loadInstalledKeyfile } from "@/crypto/keyfile";
 import { createBiometricFactory } from "@/lib/biometric/factory";
 import type { BiometricConfig } from "@/lib/biometric/biometric-env";
 import type { LockConfig } from "@/lib/lock-env";
+import {
+  EMPTY_LIST_FILTER,
+  filterToRestore,
+} from "@/lib/list-filter";
+import type { ListFilter, LockReason } from "@/lib/list-filter";
 import { purgeDeviceUnlocks } from "@/lib/biometric/device-unlock-store";
 import type { UnlockedVault } from "@/lib/vault-client";
 import {
@@ -77,6 +82,14 @@ export function VaultApp({
   // Biometric unlock starts by itself when the page loads, but not after a
   // lock: the user just chose to lock.
   const [autoBiometric, setAutoBiometric] = useState(true);
+  // The entry list's filter, mirrored here while the vault is open. A timer
+  // lock keeps it so the next unlock applies it again. Memory only: a reload
+  // or a new browser session starts with no filter.
+  const filterRef = useRef<ListFilter>(EMPTY_LIST_FILTER);
+  const [restoreFilter, setRestoreFilter] = useState<ListFilter | null>(null);
+  const handleFilterChange = useCallback((filter: ListFilter) => {
+    filterRef.current = filter;
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -130,7 +143,9 @@ export function VaultApp({
     setStage("open");
   }, []);
 
-  const handleLock = useCallback(() => {
+  const handleLock = useCallback((reason: LockReason) => {
+    setRestoreFilter(filterToRestore(reason, filterRef.current));
+    filterRef.current = EMPTY_LIST_FILTER;
     session?.client.lock();
     // Every unlock of a two-factor vault needs a fresh code; ask up front.
     setTotpRequired(session?.client.totpEnabled ?? false);
@@ -204,6 +219,8 @@ export function VaultApp({
           biometricSaveConfirm={biometric.saveConfirm}
           autoLockSeconds={lock.autoLockSeconds}
           hiddenLockSeconds={lock.hiddenLockSeconds}
+          initialFilter={restoreFilter}
+          onFilterChange={handleFilterChange}
           onRemoveKeyfile={() => {
             setKeyfile(null);
             setKeyfileInstalled(false);

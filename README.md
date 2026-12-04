@@ -164,7 +164,11 @@ mode is for trying the UI; use it nowhere near real secrets.**
 - **Auto-lock** — visible countdown (5 minutes idle by default,
   `PORTUNUS_AUTO_LOCK_SECONDS`), pauses while you have unsaved changes;
   activity (mouse, keys, scroll) resets it. Lock right away with the lock
-  button next to Save (it asks first if there are unsaved changes)
+  button next to Save (it asks first if there are unsaved changes). When
+  the timer (or the hidden-page lock) locks the vault, the next unlock in
+  the same tab brings back the search and label filter you had; the Lock
+  button, a reload or a new browser session starts with no filter (it's
+  kept in memory only, never in browser storage)
 - **Hidden-page lock** — when you leave the page (switch tabs or apps,
   minimise the window, turn the screen off, or just move focus to another
   window, the address bar or the phone's Recent apps screen), the vault
