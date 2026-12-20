@@ -1801,6 +1801,26 @@ export function VaultEditor({
                   entry.hasPassword ||
                   entry.hasTotp) && (
                 <div className="pointer-events-none relative flex flex-wrap items-center gap-2 px-4 pb-3 pl-13 *:pointer-events-auto">
+                  {entry.hasPassword && (
+                    <button
+                      type="button"
+                      aria-label={
+                        copied === `p-${entry.id}` ? "Copied" : "Copy password"
+                      }
+                      onClick={() =>
+                        copy(reveal(entry.id, { field: "password" }), `p-${entry.id}`)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-2.5 py-1 text-xs font-medium text-on-surface-variant hover:border-outline hover:text-on-surface"
+                    >
+                      {copied === `p-${entry.id}` ? (
+                        "copied ✓"
+                      ) : (
+                        <>
+                          <CopyIcon /> pass
+                        </>
+                      )}
+                    </button>
+                  )}
                   {entry.username && (
                     <button
                       type="button"
@@ -1833,26 +1853,6 @@ export function VaultEditor({
                       ) : (
                         <>
                           <CopyIcon /> email
-                        </>
-                      )}
-                    </button>
-                  )}
-                  {entry.hasPassword && (
-                    <button
-                      type="button"
-                      aria-label={
-                        copied === `p-${entry.id}` ? "Copied" : "Copy password"
-                      }
-                      onClick={() =>
-                        copy(reveal(entry.id, { field: "password" }), `p-${entry.id}`)
-                      }
-                      className="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-2.5 py-1 text-xs font-medium text-on-surface-variant hover:border-outline hover:text-on-surface"
-                    >
-                      {copied === `p-${entry.id}` ? (
-                        "copied ✓"
-                      ) : (
-                        <>
-                          <CopyIcon /> pass
                         </>
                       )}
                     </button>
